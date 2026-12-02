@@ -24,6 +24,7 @@ Restart Pi or run `/reload` in open sessions.
 - **Your names win.** A session named with `/name`, `pi -n`, `/retitle`, or by another extension is never renamed, by the title model or by the agent: `set_session_title` refuses, and the prompt section tells the agent to keep the name. A rename while a title is still being written cancels it, and the model request is aborted. Every name the extension saves is recorded in the session as a `session-title` entry, so a resumed session still knows whether its name was chosen automatically.
 - **Failures.** If the model fails, times out after 90 seconds, or answers with something unusable, the first line is kept as the name and Pi shows a warning.
 - **Terminal title.** The title is the session's name alone, or the folder name until there is one, not Pi's `π - name - folder`.
+- **Rex session.** In a [Rex](https://www.superlogical.com/rex) terminal, the first generated title also names the Rex session, as two to four lowercase words joined by hyphens, as Rex's hook asks Claude Code to do. Filler words such as "on" or "the" are left out first: `Fix session title lost on Rex` → `fix-session-title-lost`. The pane keeps the full title. This happens once per Pi session: later titles, `/retitle` and the agent's renames leave the Rex session's name alone, and so does a failed title. It runs `rex session rename` for the session holding `REX_BLOCK`, and does nothing if `rex` is missing or fails.
 
 ## Commands
 

@@ -22,6 +22,9 @@
  *   `<session-title>` prompt section and cannot rename a session the user
  *   named. Each name is recorded as a `session-title` entry, with the
  *   agent's reason for a rename.
+ * - In a Rex terminal, the first generated title also names the Rex
+ *   session (`rex session rename`, as Rex's hook asks Claude Code to do),
+ *   once. Later titles and renames leave it alone.
  *
  * No Effect import here: `src/title-runtime.ts` is loaded on the first
  * message and disposed on `session_shutdown`.
@@ -31,6 +34,7 @@ import { basename } from "node:path";
 import type { Api, Model } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext, SessionEntry } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+import { renameRexSession } from "./src/rex-session.ts";
 import { TITLE_MAX_CHARS, TITLE_RULES } from "./src/title-rules.ts";
 import type {
   ConversationMessage,
@@ -196,9 +200,12 @@ export default function sessionTitle(pi: ExtensionAPI) {
           provisional = title;
           applyTitle(ctx);
         },
-        save: (title) => {
+        save: (title, generated) => {
           if (pi.getSessionName() !== undefined) return false;
           saveName(ctx, { name: title, by: "first-message" });
+          // The placeholder is the raw first line: no label for Rex.
+          const rexBlock = process.env["REX_BLOCK"];
+          if (generated && rexBlock) void renameRexSession(pi.exec.bind(pi), rexBlock, title);
           return true;
         },
         onFailure: (message) => ctx.ui.notify(`Session title: ${message}`, "warning"),

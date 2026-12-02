@@ -28,8 +28,9 @@ export interface FirstPromptRequest {
   /**
    * Save `title` as the session's name unless the session was named while
    * the title was written; it then returns false and nothing changes.
+   * `generated` is false for the placeholder saved after a failure.
    */
-  readonly save: (title: string) => boolean;
+  readonly save: (title: string, generated: boolean) => boolean;
   /** Generation failed; the placeholder, if any, was saved instead. */
   readonly onFailure: (message: string) => void;
 }
@@ -101,12 +102,12 @@ export const startTitleRuntime = (): TitleRuntime => {
         ),
         (exit) => {
           if (Exit.isSuccess(exit)) {
-            request.save(exit.value);
+            request.save(exit.value, true);
             return;
           }
           // An interrupted request was superseded; leave everything as it is.
           if (Cause.hasInterruptsOnly(exit.cause)) return;
-          if (Option.isSome(placeholder)) request.save(placeholder.value);
+          if (Option.isSome(placeholder)) request.save(placeholder.value, false);
           request.onFailure(failureMessage(exit.cause));
         },
       );

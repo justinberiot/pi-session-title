@@ -29,15 +29,21 @@ const access = (
 
 /** The outcome of one first-message request. */
 const nameOnce = (testAccess: TitleModelAccess, userMessage = "fix the login redirect in auth.ts") =>
-  new Promise<{ provisional: string[]; saved: string[]; failures: string[] }>((resolve) => {
+  new Promise<{ provisional: string[]; saved: string[]; generated: boolean[]; failures: string[] }>((resolve) => {
     const runtime = startTitleRuntime();
-    const seen = { provisional: [] as string[], saved: [] as string[], failures: [] as string[] };
+    const seen = {
+      provisional: [] as string[],
+      saved: [] as string[],
+      generated: [] as boolean[],
+      failures: [] as string[],
+    };
     runtime.nameFromFirstPrompt({
       userMessage,
       access: testAccess,
       showProvisional: (title) => seen.provisional.push(title),
-      save: (title) => {
+      save: (title, generated) => {
         seen.saved.push(title);
+        seen.generated.push(generated);
         void runtime.dispose().then(() => resolve(seen));
         return true;
       },
@@ -49,6 +55,7 @@ test("the first message shows a placeholder, then saves the generated title", as
   const seen = await nameOnce(access(async () => answer('{"title": "Fix login redirect"}')));
   assert.deepEqual(seen.provisional, ["fix the login redirect in auth.ts"]);
   assert.deepEqual(seen.saved, ["Fix login redirect"]);
+  assert.deepEqual(seen.generated, [true]);
   assert.deepEqual(seen.failures, []);
 });
 
@@ -66,6 +73,7 @@ test("the current model is used unless sessionTitle.model names another", async 
 test("a failed request keeps the placeholder as the name and reports why", async () => {
   const seen = await nameOnce(access(async () => answer("", "error")));
   assert.deepEqual(seen.saved, ["fix the login redirect in auth.ts"]);
+  assert.deepEqual(seen.generated, [false]);
   assert.equal(seen.failures.length, 1);
   assert.match(seen.failures[0] ?? "", /could not write a session title/u);
 });
